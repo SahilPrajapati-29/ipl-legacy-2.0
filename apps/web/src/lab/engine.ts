@@ -1,0 +1,30 @@
+/** Pure, dependency-free inference and simulation. No network or database writes. */
+export type Model={kind:string;features:string[];mean:number[];scale:number[];coef:number[];intercept:number};
+export type State={runs:number;balls:number;wickets:number};
+export type Chase=State&{target:number};
+export type Outcome={runs:number;wicket:number;legal:number;count:number};
+export type Distributions=Record<string,Outcome[]>;
+export type DNAPlayer={id:number;name:string;balls:number;raw:number[];vector:number[]};
+export type ReplayEvent={event_no:number;over_no:number;source_ball:number;batter_id:number;bowler_id:number;non_striker_id:number;dismissed_id:number|null;batter:string;bowler:string;non_striker:string;dismissed:string|null;dismissal_kind:string|null;total_runs:number;batter_runs:number;extra_runs:number;extras_type:string;legal_ball:number;ball_faced:number;bowler_runs:number;bowler_wicket:number;team_wicket:number;wicket_event:number;score:number;wickets:number;balls:number};
+export type ReplayInnings={innings_id:number;number:number;events:ReplayEvent[]};
+const int=(x:number,min:number,max:number)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
+export function validateState(s:State){if(!int(s.runs,0,500)||!int(s.balls,0,120)||!int(s.wickets,0,10))throw Error('Use whole numbers: runs 0–500, legal balls 0–120, wickets 0–10.');}
+export function validateChase(s:Chase){validateState(s);if(!int(s.target,1,500))throw Error('Target must be a whole number from 1 to 500.');}
+export function featureVector(s:State,target?:number){const f=[s.runs,s.balls,s.wickets,6*s.runs/Math.max(1,s.balls)];return target===undefined?f:[...f,target,target-s.runs,6*(target-s.runs)/Math.max(1,120-s.balls)]}
+export function infer(m:Model,x:number[]){if(x.length!==m.coef.length||x.some(v=>!Number.isFinite(v)))throw Error('Invalid model features');const z=m.coef.reduce((a,c,i)=>a+c*(x[i]-m.mean[i])/m.scale[i],m.intercept);return m.kind==='logistic'?1/(1+Math.exp(-z)):Math.max(x[0],z)}
+export function chaseOutcome(s:Chase):'win'|'loss'|'tie'|'ongoing'{validateChase(s);if(s.runs>=s.target)return 'win';if(s.balls===120||s.wickets===10)return s.runs===s.target-1?'tie':'loss';return 'ongoing'}
+export function chaseProbability(model:Model,s:Chase){const outcome=chaseOutcome(s);return outcome==='tie'?null:outcome==='win'?1:outcome==='loss'?0:infer(model,featureVector(s,s.target))}
+export function finalScore(model:Model,s:State){validateState(s);if(s.balls===120||s.wickets===10)return s.runs;if(s.balls<6||s.balls>114)return null;return infer(model,featureVector(s))}
+export const overLabel=(balls:number)=>`${Math.floor(balls/6)}.${balls%6}`;
+export const phase=(b:number)=>b<36?'powerplay':b<90?'middle':'death';
+export function seededRandom(seed:number){if(!int(seed,0,4294967295))throw Error('Seed must be an unsigned 32-bit integer.');let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}}
+export function simulate(s:Chase,distributions:Distributions,trials:number,seed:number){validateChase(s);if(!int(trials,1,3000))throw Error('Choose 1–3000 trials.');const random=seededRandom(seed);const buckets=Object.fromEntries(['powerplay','middle','death'].map(p=>{let total=0;const rows=distributions[p];if(!rows?.length)throw Error('Missing distribution');const cumulative=rows.map(r=>{total+=r.count;return total});return [p,{rows,cumulative,total}]}));const result={wins:0,losses:0,ties:0,unfinished:0,trials,seed,meanFinalRuns:0};
+ for(let t=0;t<trials;t++){let {runs,balls,wickets,target}=s;let attempts=0;while(runs<target&&balls<120&&wickets<10&&attempts++<2000){const d=buckets[phase(balls)],v=random()*d.total;let idx=d.cumulative.findIndex(x=>x>v);if(idx<0)idx=d.rows.length-1;const e=d.rows[idx];runs+=e.runs;balls+=e.legal;wickets+=e.wicket;}
+ if(runs>=target)result.wins++;else if(balls>=120||wickets>=10){if(runs===target-1)result.ties++;else result.losses++;}else result.unfinished++;result.meanFinalRuns+=runs/trials;
+ }return result;
+}
+export function cosine(a:number[],b:number[]){if(a.length!==b.length||!a.length)throw Error('Vector dimensions differ');let dot=0,aa=0,bb=0;for(let i=0;i<a.length;i++){dot+=a[i]*b[i];aa+=a[i]**2;bb+=b[i]**2}return aa&&bb?Math.max(-1,Math.min(1,dot/Math.sqrt(aa*bb))):null}
+export function similar(players:DNAPlayer[],id:number,limit=10){const p=players.find(x=>x.id===id);if(!p)return [];return players.filter(x=>x.id!==id).map(x=>({...x,similarity:cosine(p.vector,x.vector)})).filter(x=>x.similarity!==null).sort((a,b)=>b.similarity!-a.similarity!||a.id-b.id).slice(0,limit)}
+export function flattenReplay(innings:ReplayInnings[]){return innings.flatMap(i=>i.events.map(e=>({innings:i.number,innings_id:i.innings_id,event:e})))}
+/** Prefix-only reconstruction; never use the final scorecard to construct an earlier score. */
+export function replayCard(events:ReplayEvent[]){const batting=new Map<number,{id:number;name:string;runs:number;balls:number;dismissal:string|null}>(),bowling=new Map<number,{id:number;name:string;runs:number;balls:number;wickets:number}>();let runs=0,wickets=0,balls=0;for(const e of events){for(const [id,name] of [[e.batter_id,e.batter],[e.non_striker_id,e.non_striker]] as [number,string][]){if(!batting.has(id))batting.set(id,{id,name,runs:0,balls:0,dismissal:null})}const b=batting.get(e.batter_id)!;b.runs+=e.batter_runs;b.balls+=e.ball_faced;if(e.wicket_event&&e.dismissed_id!=null){if(!batting.has(e.dismissed_id))batting.set(e.dismissed_id,{id:e.dismissed_id,name:e.dismissed??'Unknown',runs:0,balls:0,dismissal:null});batting.get(e.dismissed_id)!.dismissal=e.dismissal_kind}if(!bowling.has(e.bowler_id))bowling.set(e.bowler_id,{id:e.bowler_id,name:e.bowler,runs:0,balls:0,wickets:0});const bo=bowling.get(e.bowler_id)!;bo.runs+=e.bowler_runs;bo.balls+=e.legal_ball;bo.wickets+=e.bowler_wicket;runs+=e.total_runs;wickets+=e.team_wicket;balls+=e.legal_ball;}return {runs,wickets,balls,batting:[...batting.values()],bowling:[...bowling.values()]}}

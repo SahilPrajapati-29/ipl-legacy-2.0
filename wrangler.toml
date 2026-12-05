@@ -1,0 +1,35 @@
+# Safe template. The gated release script generates wrangler.release.toml.
+name = "ipl-legacy"
+main = "apps/api/src/worker.ts"
+compatibility_date = "2025-04-01"
+workers_dev = false
+preview_urls = false
+[assets]
+directory = "./apps/web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = true
+[vars]
+PUBLIC_SITE_ENABLED = "false"
+DATA_RIGHTS_CONFIRMED = "false"
+PUBLIC_ORIGIN = ""
+INDEXING_ENABLED = "false"
+DATA_VERSION = "archive-2024-s8"
+EDGE_DAILY_UNITS = "3500000"
+EDGE_DAILY_REQUESTS = "600"
+AI_ENABLED = "false"
+AI_FREE_TIER_CONFIRMED = "false"
+GEMINI_MODEL = "gemini-3.1-flash-lite"
+AI_DAILY_REQUEST_LIMIT = "10"
+[[d1_databases]]
+binding = "DB"
+database_name = "ipl-legacy"
+database_id = "00000000-0000-0000-0000-000000000001"
+[[d1_databases]]
+binding = "AI_BUDGET"
+database_name = "ipl-legacy-budget"
+database_id = "00000000-0000-0000-0000-000000000002"
+[[ratelimits]]
+name = "EDGE_RATE"
+namespace_id = "1008"
+simple = { limit = 30, period = 60 }

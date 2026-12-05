@@ -1,0 +1,17 @@
+{
+  "dataRightsConfirmed": false,
+  "datasetSource": "",
+  "redistributionEvidence": "",
+  "freePlanConfirmed": false,
+  "cricketDatabaseId": "",
+  "budgetDatabaseId": "",
+  "publicOrigin": "",
+  "indexingEnabled": false,
+  "rateLimitNamespaceId": "1008",
+  "edgeDailyUnits": 3500000,
+  "edgeDailyRequests": 600,
+  "aiEnabled": false,
+  "aiFreeTierConfirmed": false,
+  "geminiModel": "gemini-3.1-flash-lite",
+  "aiDailyRequestLimit": 10
+}

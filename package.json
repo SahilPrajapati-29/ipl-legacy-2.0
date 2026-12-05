@@ -1,0 +1,40 @@
+{
+  "name": "ipl-legacy-sprint8",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --experimental-strip-types apps/api/src/local.ts",
+    "web": "vite --config apps/web/vite.config.ts",
+    "build": "tsc --noEmit -p apps/web/tsconfig.json && vite build --config apps/web/vite.config.ts",
+    "test": "node --experimental-strip-types --test tests/api/*.test.ts",
+    "deploy": "node scripts/deploy.mjs deploy",
+    "preview:cloud": "node scripts/deploy.mjs preview",
+    "test:queries": "node --experimental-strip-types --test tests/api/queries.test.ts tests/api/analytics.test.ts tests/api/legacy.test.ts tests/api/advanced.test.ts tests/api/lab.test.ts tests/api/ai.test.ts tests/api/production.test.ts tests/api/deploy.test.ts tests/api/licensing.test.ts",
+    "snapshots": "node --experimental-strip-types scripts/generate_snapshots.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "release:check": "node scripts/deploy.mjs check",
+    "data:package": "python scripts/package_database.py"
+  },
+  "dependencies": {
+    "hono": "^4.7.0",
+    "@hono/node-server": "^1.13.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.0"
+  },
+  "devDependencies": {
+    "vite": "^6.1.0",
+    "typescript": "^5.7.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "tailwindcss": "^3.4.17",
+    "postcss": "^8.5.0",
+    "autoprefixer": "^10.4.20",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/node": "^22.0.0",
+    "wrangler": "^4.0.0"
+  }
+}

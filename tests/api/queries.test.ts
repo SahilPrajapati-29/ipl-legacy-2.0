@@ -1,0 +1,11 @@
+import {test,after} from 'node:test';import assert from 'node:assert/strict';import {openStore} from '../../apps/api/src/sqlite.ts';import {dashboard,players,player,matches,match,search,InputError,Missing} from '../../apps/api/src/queries.ts';
+const db=openStore('output/ipl_legacy.db');after(()=>db.close());
+test('dashboard actual source counts',async()=>{const d=await dashboard(db);assert.equal(d.counts?.matches,1095);assert.equal(d.counts?.deliveries,260920);assert.equal(d.seasons.length,17);assert.equal(d.batting[0].runs,8004)});
+test('player alias and profile',async()=>{const p=await players(db,new URLSearchParams({q:'V Kohli'}));assert.ok(p.items.length);const d=await player(db,Number(p.items[0].id));assert.equal(d.batting?.runs,8004)});
+test('pagination',async()=>{const p=await players(db,new URLSearchParams({limit:'3',offset:'3'}));assert.equal(p.items.length,3);assert.ok(p.total>3)});
+test('literal wildcard and injection',async()=>{for(const q of ['%','_','\' OR 1=1 --'])assert.equal((await players(db,new URLSearchParams({q}))).total,0)});
+test('invalid bounds',async()=>{await assert.rejects(players(db,new URLSearchParams({limit:'999'})),InputError);await assert.rejects(matches(db,new URLSearchParams({season:'2025'})),InputError)});
+test('match filtering',async()=>{const p=await matches(db,new URLSearchParams({season:'2024'}));assert.equal(p.total,71);assert.ok(p.items.every(x=>x.season===2024))});
+test('first historical match scorecard',async()=>{const d=await match(db,335982);assert.equal(d.innings[0].runs,222);assert.equal(d.innings[1].runs,82)});
+test('missing player and match',async()=>{await assert.rejects(player(db,999999999),Missing);await assert.rejects(match(db,999999999),Missing)});
+test('global search and minimum length',async()=>{assert.ok((await search(db,'Kohli')).players.length);assert.deepEqual(await search(db,'K'),{players:[],matches:[],teams:[]})});

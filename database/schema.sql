@@ -1,0 +1,15 @@
+CREATE TABLE seasons(year INTEGER PRIMARY KEY, source_label TEXT NOT NULL);
+CREATE TABLE teams(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+CREATE TABLE team_aliases(alias TEXT PRIMARY KEY, team_id INTEGER NOT NULL REFERENCES teams(id));
+CREATE TABLE players(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+CREATE TABLE player_aliases(alias TEXT PRIMARY KEY, player_id INTEGER NOT NULL REFERENCES players(id));
+CREATE TABLE venues(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+CREATE TABLE matches(id INTEGER PRIMARY KEY, season INTEGER NOT NULL REFERENCES seasons(year), match_date TEXT NOT NULL, match_type TEXT NOT NULL, city TEXT, venue_id INTEGER NOT NULL REFERENCES venues(id), team1_id INTEGER NOT NULL REFERENCES teams(id), team2_id INTEGER NOT NULL REFERENCES teams(id), toss_winner_id INTEGER REFERENCES teams(id), toss_decision TEXT, winner_id INTEGER REFERENCES teams(id), result TEXT NOT NULL, result_margin INTEGER, target_runs INTEGER, target_balls INTEGER, super_over INTEGER NOT NULL CHECK(super_over IN (0,1)), method TEXT, player_of_match_id INTEGER REFERENCES players(id), umpire1 TEXT, umpire2 TEXT, CHECK(team1_id<>team2_id));
+CREATE TABLE innings(id INTEGER PRIMARY KEY, match_id INTEGER NOT NULL REFERENCES matches(id), number INTEGER NOT NULL CHECK(number>0), batting_team_id INTEGER NOT NULL REFERENCES teams(id), bowling_team_id INTEGER NOT NULL REFERENCES teams(id), UNIQUE(match_id,number), CHECK(batting_team_id<>bowling_team_id));
+CREATE TABLE deliveries(id INTEGER PRIMARY KEY, innings_id INTEGER NOT NULL REFERENCES innings(id), event_no INTEGER NOT NULL CHECK(event_no>0), over_no INTEGER NOT NULL CHECK(over_no>=0), source_ball INTEGER NOT NULL CHECK(source_ball>0), batter_id INTEGER NOT NULL REFERENCES players(id), bowler_id INTEGER NOT NULL REFERENCES players(id), non_striker_id INTEGER NOT NULL REFERENCES players(id), batter_runs INTEGER NOT NULL CHECK(batter_runs>=0), extra_runs INTEGER NOT NULL CHECK(extra_runs>=0), total_runs INTEGER NOT NULL CHECK(total_runs=batter_runs+extra_runs), extras_type TEXT NOT NULL CHECK(extras_type IN ('','wides','noballs','byes','legbyes','penalty')), wicket_event INTEGER NOT NULL CHECK(wicket_event IN (0,1)), dismissed_id INTEGER REFERENCES players(id), dismissal_kind TEXT, fielder_id INTEGER REFERENCES players(id), legal_ball INTEGER NOT NULL CHECK(legal_ball IN (0,1)), ball_faced INTEGER NOT NULL CHECK(ball_faced IN (0,1)), bowler_runs INTEGER NOT NULL, bowler_wicket INTEGER NOT NULL CHECK(bowler_wicket IN (0,1)), team_wicket INTEGER NOT NULL CHECK(team_wicket IN (0,1)), UNIQUE(innings_id,event_no), UNIQUE(innings_id,over_no,source_ball));
+CREATE TABLE metadata(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE INDEX idx_matches_season ON matches(season,match_date);
+CREATE INDEX idx_matches_venue ON matches(venue_id);
+CREATE INDEX idx_deliveries_batter ON deliveries(batter_id,bowler_id);
+CREATE INDEX idx_deliveries_bowler ON deliveries(bowler_id);
+CREATE INDEX idx_deliveries_dismissed ON deliveries(dismissed_id);

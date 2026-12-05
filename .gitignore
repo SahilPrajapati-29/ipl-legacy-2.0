@@ -1,0 +1,58 @@
+# Dependencies and local Python environments
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Build artifacts
+apps/web/dist/
+dist/
+*.tsbuildinfo
+
+# Secrets, credentials and local runtime environments
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+*.secret
+
+# Private deployment configuration and Wrangler state
+.wrangler/
+/deployment.local.json
+/deployment.*.json
+!/deployment.example.json
+/wrangler.release.toml
+/wrangler.preview.toml
+
+# Raw CSV files and databases
+/data/
+data/raw/
+*.csv
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+output/*.db
+output/d1_seed.sql
+
+# Generated snapshots, ML artifacts, downloads and private outputs
+/apps/api/src/generated/
+/apps/api/src/generated/snapshots.json
+/apps/web/src/lab-data/
+/apps/web/src/lab-data/*.json
+/output/
+/output/sprint6_prediction_fixtures.json
+/output/sprint6_match_splits.json
+/output/sprint6_model_evaluation.json
+/output/sprint8_snapshots.json
+/apps/web/public/downloads/
+*.zip
+/portfolio/

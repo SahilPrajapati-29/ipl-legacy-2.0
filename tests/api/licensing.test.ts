@@ -1,0 +1,11 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import {createProductionHandler,type EdgeEnv} from '../../apps/api/src/production.ts';
+import {verifyDownload} from '../../scripts/deploy.mjs';
+const url='https://ipl-legacy.example.workers.dev/downloads/ipl-legacy-database.zip';
+const ctx={waitUntil() {}};
+const handler=createProductionHandler(()=>{throw Error('Database/app must not be called')},{});
+const ready={PUBLIC_SITE_ENABLED:'true',DATA_RIGHTS_CONFIRMED:'true'};
+test('download follows rights gate before asset access',async()=>{const env={...ready,DATA_RIGHTS_CONFIRMED:'false',ASSETS:{async fetch(){throw Error('must not fetch')}}};assert.equal((await handler(new Request(url),env,ctx)).status,503)});
+test('authorized download forwards GET HEAD and range without D1',async()=>{const env:EdgeEnv={...ready,ASSETS:{async fetch(r){assert.equal(r.url,url);return new Response(r.method==='HEAD'?null:'PK',{status:r.headers.has('Range')?206:200,headers:{'Content-Type':'application/zip'}})}}};for(const init of [{},{method:'HEAD'},{headers:{Range:'bytes=0-1'}}]){const r=await handler(new Request(url,init),env,ctx);assert.ok([200,206].includes(r.status));assert.match(r.headers.get('content-disposition')??'',/attachment/);assert.equal(r.headers.get('content-type'),'application/zip');assert.equal(r.headers.get('x-content-type-options'),'nosniff')}});
+test('download never returns SPA fallback or accepts POST',async()=>{const env={...ready,ASSETS:{async fetch(){return new Response('<html>SPA</html>',{headers:{'Content-Type':'text/html'}})}}};assert.equal((await handler(new Request(url),env,ctx)).status,503);assert.equal((await handler(new Request(url,{method:'POST'}),env,ctx)).status,405)});
+test('data archive integrity manifest and source notices present',()=>{const m=verifyDownload();assert.ok(m.bytes<25*1024*1024);assert.equal(m.members['output/ipl_legacy.db'],'073a7f72f74415d89bf9b1e8e357eeccb710095defefda3333e38cfc897f0d2c');const notice=readFileSync('DATA_LICENSE.md','utf8');for(const x of ['patrickb1912','cricsheet.org','odbl/1-0','dbcl/1-0','by/1-0'])assert.ok(notice.includes(x));assert.match(readFileSync('apps/web/src/features/release.tsx','utf8'),/\/downloads\/ipl-legacy-database\.zip/);assert.match(readFileSync('apps/web/src/main.tsx','utf8'),/ODbL 1\.0/)});

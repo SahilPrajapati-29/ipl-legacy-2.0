@@ -1,0 +1,5 @@
+# Cloud local emulation only. Do not store real secrets here unless needed.
+AI_ENABLED=false
+AI_FREE_TIER_CONFIRMED=false
+GEMINI_MODEL=gemini-3.1-flash-lite
+AI_DAILY_REQUEST_LIMIT=10
